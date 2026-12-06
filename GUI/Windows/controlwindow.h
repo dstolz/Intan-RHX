@@ -82,6 +82,13 @@ public:
     void updateForStop();
     QString getDisplaySettingsString();
 
+    // Recent settings files, shared by the File > Recent Settings submenu and the control panel's Recent tab.
+    static const int MaxRecentSettingsFiles = 9;
+    void loadRecentSettingsFile(const QString &filename);
+    QStringList recentSettingsFiles() const;
+    QAction* rescanBeforeRecentLoadOption() const { return rescanBeforeRecentLoadAction; }
+    QAction* recordAfterRecentLoadOption() const { return recordAction ? recordAfterRecentLoadAction : nullptr; }
+
     XMLInterface* stimParametersInterface;
 
 signals:
@@ -101,6 +108,7 @@ signals:
     void setDataFileReaderLive(bool isLive);
     void establishWaveformConnection();
     void establishSpikeConnection();
+    void recentSettingsFilesChanged();
 
 public slots:
     void updateFromState();
@@ -348,8 +356,6 @@ private:
     double mainCpuLoad;
 
     QString loadSettings();
-    void loadRecentSettingsFile(const QString &filename);
-    QStringList recentSettingsFiles() const;
     void setRecentSettingsFiles(const QStringList &files);
     void rememberSettingsFile(const QString &filename);
     void saveSettingsToFile(const QString &filename);

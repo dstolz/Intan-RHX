@@ -112,6 +112,7 @@ SOURCES += main.cpp \
     GUI/Widgets/controlpanelconfiguretab.cpp \
     GUI/Widgets/controlpanelimpedancetab.cpp \
     GUI/Widgets/controlpaneltriggertab.cpp \
+    GUI/Widgets/controlpanelrecenttab.cpp \
     GUI/Widgets/digfigure.cpp \
     GUI/Widgets/displayedwaveform.cpp \
     GUI/Widgets/displaylistmanager.cpp \
@@ -239,6 +240,7 @@ HEADERS += \
     GUI/Widgets/controlpanelconfiguretab.h \
     GUI/Widgets/controlpanelimpedancetab.h \
     GUI/Widgets/controlpaneltriggertab.h \
+    GUI/Widgets/controlpanelrecenttab.h \
     GUI/Widgets/digfigure.h \
     GUI/Widgets/displayedwaveform.h \
     GUI/Widgets/displaylistmanager.h \

@@ -33,6 +33,7 @@
 #include "controlpanelaudioanalogtab.h"
 #include "controlpanelconfiguretab.h"
 #include "controlpaneltriggertab.h"
+#include "controlpanelrecenttab.h"
 #include "controlwindow.h"
 #include "controlpanel.h"
 
@@ -44,6 +45,7 @@ ControlPanel::ControlPanel(ControllerInterface *controllerInterface_, SystemStat
     impedanceTab(nullptr),
     audioAnalogTab(nullptr),
     triggerTab(nullptr),
+    recentTab(nullptr),
     lowSlider(nullptr),
     highSlider(nullptr),
     analogSlider(nullptr),
@@ -62,12 +64,16 @@ ControlPanel::ControlPanel(ControllerInterface *controllerInterface_, SystemStat
     impedanceTab = new ControlPanelImpedanceTab(controllerInterface, state, parser, this);
     audioAnalogTab = new ControlPanelAudioAnalogTab(controllerInterface, state, this);
     triggerTab = new ControlPanelTriggerTab(controllerInterface, state, this);
+    recentTab = new ControlPanelRecentTab(controlWindow, this);
 
     tabWidget->addTab(bandwidthTab, tr("BW"));
     tabWidget->addTab(impedanceTab, tr("Impedance"));
     tabWidget->addTab(audioAnalogTab, tr("Audio/Analog"));
     tabWidget->addTab(configureTab, tr("Config"));
     tabWidget->addTab(triggerTab, tr("Trigger"));
+    tabWidget->addTab(recentTab, tr("Recent"));
+    // Widen the panel to show every tab rather than hiding the last ones behind scroll arrows.
+    tabWidget->setUsesScrollButtons(false);
 
     QHBoxLayout *topRow = new QHBoxLayout;
     topRow->addWidget(hideControlPanelButton);
@@ -104,6 +110,7 @@ ControlPanel::ControlPanel(ControllerInterface *controllerInterface_, SystemStat
 void ControlPanel::updateForRun()
 {
     configureTab->updateForRun();
+    recentTab->updateForRun();
 }
 
 void ControlPanel::updateForStop()
@@ -111,6 +118,7 @@ void ControlPanel::updateForStop()
     setEnabled(true);
 
     configureTab->updateForStop();
+    recentTab->updateForStop();
 }
 
 void ControlPanel::updateSlidersEnabled(YScaleUsed yScaleUsed)
@@ -159,6 +167,8 @@ void ControlPanel::setCurrentTabName(QString tabName)
         tabWidget->setCurrentWidget(configureTab);
     } else if (tabName == tr("Trigger")) {
         tabWidget->setCurrentWidget(triggerTab);
+    } else if (tabName == tr("Recent")) {
+        tabWidget->setCurrentWidget(recentTab);
     } else {
         qDebug() << "Unrecognized tabName.";
     }
@@ -176,6 +186,8 @@ QString ControlPanel::currentTabName() const
         return tr("Config");
     } else if (tabWidget->currentWidget() == triggerTab) {
         return tr("Trigger");
+    } else if (tabWidget->currentWidget() == recentTab) {
+        return tr("Recent");
     } else {
         qDebug() << "Unrecognized tab widget.";
     }
