@@ -32,11 +32,13 @@
 #define WAVEFORMDISPLAYMANAGER_H
 
 #include <QElapsedTimer>
+#include <algorithm>
 #include <map>
 #include <string>
 #include "minmax.h"
 #include "waveformfifo.h"
 #include "systemstate.h"
+#include "displayreferencecalculator.h"
 
 const float ScaleFactorY = 10.0F;
 
@@ -223,6 +225,22 @@ private:
     mutable unsigned int rasterUnitCounter;
     mutable bool rasterUnitBudgetExhausted;
     int rasterDrawnCountdown;  // Greater than zero if a raster was drawn recently.
+
+    // Display-only common reference (see DisplayReferenceCalculator). Used between the prepForLoading...() functions
+    // and finishLoading(), which are called around the (const) load functions; hence mutable.
+    mutable DisplayReferenceCalculator displayReference;
+    mutable std::vector<uint16_t> referenceScratch;
+    void markAmplifierWaveformsOutOfDate();
+    const int* prepareDisplayReference(const WaveformFifo* waveformFifo, GpuWaveformAddress gpuWaveformAddress,
+                                       int startTime, int numSamples) const;
+    static inline float referencedMicrovolts(uint16_t raw, int reference)
+    {
+        // Same arithmetic as SoftwareReferenceProcessor::subtractReferenceSignal(), then the FIFO's scaling to microvolts.
+        int value = ((int) raw) - reference;
+        value = std::max(value, 0);
+        value = std::min(value, 65535);
+        return 0.195F * (((float) value) - 32768.0F);
+    }
     std::vector<QLineF> rasterUnitLines[NumRasterUnitColors];  // Scratch space for drawRasterUnits().
 
     const QColor StimColor = QColor(255, 155, 155);

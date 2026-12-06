@@ -34,6 +34,7 @@
 #include <QComboBox>
 #include <QDoubleSpinBox>
 #include <QFile>
+#include <atomic>
 #include <map>
 
 #include "rhxglobals.h"
@@ -78,6 +79,7 @@ const int NotchBandwidth = 10;
 bool RestrictAlways(const SystemState*);
 bool RestrictIfRunning(const SystemState* state);
 bool RestrictIfRecording(const SystemState* state);
+bool RestrictIfRunningWithCommonReferenceSaved(const SystemState* state);
 bool RestrictIfStimController(const SystemState* state);
 bool RestrictIfNotStimController(const SystemState* state);
 bool RestrictIfNotStimControllerOrRunning(const SystemState* state);
@@ -270,6 +272,20 @@ public:
 
     // Referencing
     BooleanItem* useMedianReference;
+
+    // Common reference (fork addition). One reference (the average or median of the enabled amplifier channels in
+    // scope) for all enabled amplifier channels. commonReferenceDisplay subtracts it in the main waveform display
+    // only: nothing downstream of the display is changed. commonReferenceSave subtracts it in the data pipeline,
+    // before filtering, so that it is in the saved data and in everything else that reads the pipeline.
+    BooleanItem* commonReferenceDisplay;
+    BooleanItem* commonReferenceSave;
+    DiscreteItemList* commonReferenceScope;
+    DiscreteItemList* commonReferenceMethod;
+    // True if the data now in the waveform FIFO had the common reference subtracted in the pipeline. Written by
+    // the waveform processor thread at the start of each run; read by the display.
+    std::atomic<bool> commonReferenceInPipeline;
+    // True if the display-only common reference was turned off because the display could not keep up with it.
+    bool commonReferenceDisplayOverloaded;
 
     // Filtering
     BooleanItem* dspEnabled;

@@ -35,6 +35,7 @@
 #include "controlpaneltriggertab.h"
 #include "controlpanelrecenttab.h"
 #include "controlpaneldigitaltab.h"
+#include "controlpanelreferencetab.h"
 #include "multirowtabwidget.h"
 #include "controlwindow.h"
 #include "controlpanel.h"
@@ -48,6 +49,7 @@ ControlPanel::ControlPanel(ControllerInterface *controllerInterface_, SystemStat
     audioAnalogTab(nullptr),
     triggerTab(nullptr),
     digitalTab(nullptr),
+    referenceTab(nullptr),
     recentTab(nullptr),
     tabs(nullptr),
     lowSlider(nullptr),
@@ -69,6 +71,7 @@ ControlPanel::ControlPanel(ControllerInterface *controllerInterface_, SystemStat
     audioAnalogTab = new ControlPanelAudioAnalogTab(controllerInterface, state, this);
     triggerTab = new ControlPanelTriggerTab(controllerInterface, state, this);
     digitalTab = new ControlPanelDigitalTab(state, this);
+    referenceTab = new ControlPanelReferenceTab(state, this);
     recentTab = new ControlPanelRecentTab(controlWindow, this);
 
     // Two rows of tabs, so added tabs do not widen the panel.
@@ -79,6 +82,7 @@ ControlPanel::ControlPanel(ControllerInterface *controllerInterface_, SystemStat
     tabs->addTab(0, configureTab, tr("Config"));
     tabs->addTab(0, triggerTab, tr("Trigger"));
     tabs->addTab(1, digitalTab, tr("Digital"));
+    tabs->addTab(1, referenceTab, tr("Reference"));
     tabs->addTab(1, recentTab, tr("Recent"));
 
     QHBoxLayout *topRow = new QHBoxLayout;
@@ -175,6 +179,8 @@ void ControlPanel::setCurrentTabName(QString tabName)
         tabs->setCurrentWidget(triggerTab);
     } else if (tabName == tr("Digital")) {
         tabs->setCurrentWidget(digitalTab);
+    } else if (tabName == tr("Reference")) {
+        tabs->setCurrentWidget(referenceTab);
     } else if (tabName == tr("Recent")) {
         tabs->setCurrentWidget(recentTab);
     } else {
@@ -196,6 +202,8 @@ QString ControlPanel::currentTabName() const
         return tr("Trigger");
     } else if (tabs->currentWidget() == digitalTab) {
         return tr("Digital");
+    } else if (tabs->currentWidget() == referenceTab) {
+        return tr("Reference");
     } else if (tabs->currentWidget() == recentTab) {
         return tr("Recent");
     } else {
@@ -427,6 +435,7 @@ void ControlPanel::updateFromState()
     configureTab->updateFromState();
     triggerTab->updateFromState();
     digitalTab->updateFromState();
+    referenceTab->updateFromState();
 
     if (state->getControllerTypeEnum() == ControllerStimRecord) {
         updateStimTrigger();

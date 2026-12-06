@@ -62,7 +62,8 @@ WaveformDisplayManager::WaveformDisplayManager(SystemState* state_, int maxWidth
     rasterUnitUsedNsec(0),
     rasterUnitCounter(0),
     rasterUnitBudgetExhausted(false),
-    rasterDrawnCountdown(0)
+    rasterDrawnCountdown(0),
+    displayReference(state_)
 {
     sampleRate = state->sampleRate->getNumericValue();
     tScaleInMsec = (int) state->tScale->getNumericValue();
@@ -221,6 +222,23 @@ void WaveformDisplayManager::prepForLoadingNewData()
         it->second->hasAlreadyLoaded = false;
         ++it;
     }
+
+    // Display-only common reference: if it changed, the amplifier waveforms on screen were drawn with the previous
+    // one, so have loadNewData() load them again from the waveform FIFO's memory.
+    if (displayReference.beginLoad(true, (double) samplesPerZone / sampleRate)) {
+        markAmplifierWaveformsOutOfDate();
+    }
+}
+
+void WaveformDisplayManager::markAmplifierWaveformsOutOfDate()
+{
+    for (std::map<std::string, WaveformDisplayDataStore*>::const_iterator it = data.begin(); it != data.end(); ++it) {
+        WaveformDisplayDataStore* ds = it->second;
+        if (!ds || ds->isRaster) continue;
+        if (ds->yScaleType == WidebandYScale || ds->yScaleType == LowpassYScale || ds->yScaleType == HighpassYScale) {
+            ds->isOutOfDate = true;
+        }
+    }
 }
 
 // Call this method before calling loadOldData() on waveforms.
@@ -239,6 +257,9 @@ void WaveformDisplayManager::prepForLoadingOldData(int startTime)
         it->second->hasAlreadyLoaded = false;
         ++it;
     }
+
+    // Display-only common reference. Every waveform shown is loaded again here, so a change needs no special care.
+    displayReference.beginLoad(false, 0.0);
 }
 
 void WaveformDisplayManager::prepForLoadingDataDirect()
@@ -505,10 +526,20 @@ void WaveformDisplayManager::loadDataSegment(const WaveformFifo* waveformFifo, c
                 y.swap();
             }
 
+            // Display-only common reference: if one applies to this amplifier waveform, its raw samples are now in
+            // referenceScratch and the reference is subtracted from them here, leaving the waveform FIFO unchanged.
+            const int* reference = gpuMode ? prepareDisplayReference(waveformFifo, gpuWaveformAddress, startTime, sampleSpan)
+                                           : nullptr;
+
             for (int x = displayStartPos; x < displayEndPos; ++x) {
                 y.swap();
                 int samples = round((double)samplesToGo / (double)pixelsToGo);
-                if (gpuMode) {
+                if (reference) {
+                    const int first = timeIndex - startTime;
+                    for (int i = first; i < first + samples; ++i) {
+                        y.update(referencedMicrovolts(referenceScratch[i], reference[i]));
+                    }
+                } else if (gpuMode) {
                     waveformFifo->getMinMaxGpuAmplifierData(y, WaveformFifo::ReaderDisplay, gpuWaveformAddress, timeIndex, samples);
                 } else {
                     waveformFifo->getMinMaxData(y, WaveformFifo::ReaderDisplay, waveform, timeIndex, samples);
@@ -527,7 +558,13 @@ void WaveformDisplayManager::loadDataSegment(const WaveformFifo* waveformFifo, c
             waveformFifo->copyDigitalData(WaveformFifo::ReaderDisplay, &ds->rasterData[displayStartPos], rasterData,
                                           startTime, displaySpan);
         } else {
-            if (gpuMode) {
+            const int* reference = gpuMode ? prepareDisplayReference(waveformFifo, gpuWaveformAddress, startTime, displaySpan)
+                                           : nullptr;
+            if (reference) {
+                for (int i = 0; i < displaySpan; ++i) {
+                    ds->yData[displayStartPos + i] = referencedMicrovolts(referenceScratch[i], reference[i]);
+                }
+            } else if (gpuMode) {
                 waveformFifo->copyGpuAmplifierData(WaveformFifo::ReaderDisplay, &ds->yData[displayStartPos], gpuWaveformAddress,
                                                    startTime, displaySpan);
             } else {
@@ -552,6 +589,21 @@ void WaveformDisplayManager::loadDataSegment(const WaveformFifo* waveformFifo, c
             clearRasterUnits(ds);  // Unit colors are off: back to plain ticks.
         }
     }
+}
+
+// Display-only common reference. If one applies to this amplifier waveform, copies the waveform's raw samples for
+// the given span to referenceScratch and returns the reference to subtract from them, sample by sample. Otherwise
+// returns nullptr, and the waveform is loaded as usual. Reads the waveform FIFO through the display reader only.
+const int* WaveformDisplayManager::prepareDisplayReference(const WaveformFifo* waveformFifo, GpuWaveformAddress gpuWaveformAddress,
+                                                           int startTime, int numSamples) const
+{
+    if (!displayReference.isActive() || numSamples <= 0) return nullptr;
+    const int* reference = displayReference.reference(waveformFifo, gpuWaveformAddress.waveformIndex,
+                                                      gpuWaveformAddress.waveformType, startTime, numSamples);
+    if (!reference) return nullptr;
+    if ((int) referenceScratch.size() < numSamples) referenceScratch.resize(numSamples);
+    displayReference.readRaw(waveformFifo, gpuWaveformAddress, startTime, numSamples, referenceScratch.data());
+    return reference;
 }
 
 // Display-only: for a spike raster whose channel has an automatic unit model (see SpikeClusterStore), note which
@@ -1279,6 +1331,7 @@ void WaveformDisplayManager::resetAll()
     oldDataPresent = false;
     sweepFirstTime = true;
     validDataIndex = state->rollMode->getValue() ? length : 0;
+    displayReference.invalidate();  // The set of channels may have changed.
 
     if (data.empty()) return;
     std::map<std::string, WaveformDisplayDataStore*>::const_iterator it = data.begin();
