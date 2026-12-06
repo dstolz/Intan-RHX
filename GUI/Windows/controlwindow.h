@@ -191,7 +191,7 @@ private slots:
     void setLabelReference() { state->displayLabelText->setValue("Reference"); }
     void cycleLabelText();
     void changeBackgroundColor();
-    void openDigitalDisplayDialog();
+    void showDigitalDisplayTab();
     void setShowAuxInputs() { state->showAuxInputs->setValue(showAuxInputsAction->isChecked()); }
     void setShowSupplyVoltages() { state->showSupplyVoltages->setValue(showSupplyVoltagesAction->isChecked()); }
 

@@ -316,6 +316,7 @@ TestControlPanel::TestControlPanel(ControllerInterface *controllerInterface_, Ab
 
     filterDisplaySelector->hide();
 
+    tabWidget = new QTabWidget(this);
     tabWidget->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Minimum);
     tabWidget->addTab(configureTab, tr("Config"));
 

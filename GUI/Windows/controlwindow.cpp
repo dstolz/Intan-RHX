@@ -32,7 +32,6 @@
 #include <QtMultimedia>
 #include "setthresholdsdialog.h"
 #include "autocolordialog.h"
-#include "digitaldisplaydialog.h"
 #include "autogroupdialog.h"
 #include "playbackfilepositiondialog.h"
 #include "ampsettledialog.h"
@@ -553,8 +552,9 @@ void ControlWindow::createActions()
     changeBackgroundColorAction = new QAction(tr("Change Background Color"), this);
     connect(changeBackgroundColorAction, SIGNAL(triggered()), this, SLOT(changeBackgroundColor()));
 
-    digitalDisplayAction = new QAction(tr("Digital Channel Display..."), this);
-    connect(digitalDisplayAction, SIGNAL(triggered()), this, SLOT(openDigitalDisplayDialog()));
+    // Shows the control panel's Digital tab. Not in test mode, whose control panel has no Digital tab.
+    digitalDisplayAction = new QAction(tr("Digital Channel Display"), this);
+    connect(digitalDisplayAction, SIGNAL(triggered()), this, SLOT(showDigitalDisplayTab()));
 
     if (state->getControllerTypeEnum() != ControllerStimRecord) {
         showAuxInputsAction = new QAction(tr("Show Aux Inputs"), this);
@@ -775,7 +775,7 @@ void ControlWindow::createMenus()
     displayMenu->addAction(displayCycleAction);
     displayMenu->addSeparator();
     displayMenu->addAction(changeBackgroundColorAction);
-    displayMenu->addAction(digitalDisplayAction);
+    if (!state->testMode->getValue()) displayMenu->addAction(digitalDisplayAction);
     if (state->getControllerTypeEnum() != ControllerStimRecord) {
         displayMenu->addSeparator();
         displayMenu->addAction(showAuxInputsAction);
@@ -2379,15 +2379,11 @@ void ControlWindow::changeBackgroundColor()
     }
 }
 
-void ControlWindow::openDigitalDisplayDialog()
+void ControlWindow::showDigitalDisplayTab()
 {
-    // This dialog is available while the controller is running, so it must not block: exec() would start a nested
-    // event loop inside the processEvents() call in ControllerInterface::runController() and suspend the display loop,
-    // and after 15 s without ReaderDisplay freeing WaveformFifo data the run is stopped with a Software Buffer Overrun
-    // Error (see saveSettingsSlot()). open() returns immediately; the dialog applies its settings itself.
-    DigitalDisplayDialog* digitalDisplayDialog = new DigitalDisplayDialog(state, this);
-    digitalDisplayDialog->setAttribute(Qt::WA_DeleteOnClose);
-    digitalDisplayDialog->open();
+    if (state->testMode->getValue()) return;
+    showControlPanel();
+    controlPanel->setCurrentTabName(tr("Digital"));
 }
 
 void ControlWindow::setSpikeThresholds()
