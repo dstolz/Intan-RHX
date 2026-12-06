@@ -85,7 +85,6 @@ SOURCES += main.cpp \
     GUI/Dialogs/cabledelaydialog.cpp \
     GUI/Dialogs/chargerecoverydialog.cpp \
     GUI/Dialogs/demodialog.cpp \
-    GUI/Dialogs/digitaldisplaydialog.cpp \
     GUI/Dialogs/digoutdialog.cpp \
     GUI/Dialogs/isidialog.cpp \
     GUI/Dialogs/keyboardshortcutdialog.cpp \
@@ -112,6 +111,9 @@ SOURCES += main.cpp \
     GUI/Widgets/controlpanelconfiguretab.cpp \
     GUI/Widgets/controlpanelimpedancetab.cpp \
     GUI/Widgets/controlpaneltriggertab.cpp \
+    GUI/Widgets/controlpanelrecenttab.cpp \
+    GUI/Widgets/controlpaneldigitaltab.cpp \
+    GUI/Widgets/multirowtabwidget.cpp \
     GUI/Widgets/digfigure.cpp \
     GUI/Widgets/displayedwaveform.cpp \
     GUI/Widgets/displaylistmanager.cpp \
@@ -212,7 +214,6 @@ HEADERS += \
     GUI/Dialogs/cabledelaydialog.h \
     GUI/Dialogs/chargerecoverydialog.h \
     GUI/Dialogs/demodialog.h \
-    GUI/Dialogs/digitaldisplaydialog.h \
     GUI/Dialogs/digoutdialog.h \
     GUI/Dialogs/isidialog.h \
     GUI/Dialogs/keyboardshortcutdialog.h \
@@ -239,6 +240,9 @@ HEADERS += \
     GUI/Widgets/controlpanelconfiguretab.h \
     GUI/Widgets/controlpanelimpedancetab.h \
     GUI/Widgets/controlpaneltriggertab.h \
+    GUI/Widgets/controlpanelrecenttab.h \
+    GUI/Widgets/controlpaneldigitaltab.h \
+    GUI/Widgets/multirowtabwidget.h \
     GUI/Widgets/digfigure.h \
     GUI/Widgets/displayedwaveform.h \
     GUI/Widgets/displaylistmanager.h \

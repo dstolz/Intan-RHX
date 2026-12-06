@@ -32,7 +32,6 @@
 #include <QtMultimedia>
 #include "setthresholdsdialog.h"
 #include "autocolordialog.h"
-#include "digitaldisplaydialog.h"
 #include "autogroupdialog.h"
 #include "playbackfilepositiondialog.h"
 #include "ampsettledialog.h"
@@ -553,8 +552,9 @@ void ControlWindow::createActions()
     changeBackgroundColorAction = new QAction(tr("Change Background Color"), this);
     connect(changeBackgroundColorAction, SIGNAL(triggered()), this, SLOT(changeBackgroundColor()));
 
-    digitalDisplayAction = new QAction(tr("Digital Channel Display..."), this);
-    connect(digitalDisplayAction, SIGNAL(triggered()), this, SLOT(openDigitalDisplayDialog()));
+    // Shows the control panel's Digital tab. Not in test mode, whose control panel has no Digital tab.
+    digitalDisplayAction = new QAction(tr("Digital Channel Display"), this);
+    connect(digitalDisplayAction, SIGNAL(triggered()), this, SLOT(showDigitalDisplayTab()));
 
     if (state->getControllerTypeEnum() != ControllerStimRecord) {
         showAuxInputsAction = new QAction(tr("Show Aux Inputs"), this);
@@ -775,7 +775,7 @@ void ControlWindow::createMenus()
     displayMenu->addAction(displayCycleAction);
     displayMenu->addSeparator();
     displayMenu->addAction(changeBackgroundColorAction);
-    displayMenu->addAction(digitalDisplayAction);
+    if (!state->testMode->getValue()) displayMenu->addAction(digitalDisplayAction);
     if (state->getControllerTypeEnum() != ControllerStimRecord) {
         displayMenu->addSeparator();
         displayMenu->addAction(showAuxInputsAction);
@@ -1868,7 +1868,8 @@ QString ControlWindow::loadSettings()
     return filename;
 }
 
-// Load a settings file chosen from the File > Recent Settings submenu, with the same checks as Load Settings.
+// Load a settings file chosen from the File > Recent Settings submenu or the control panel's Recent tab, with the same
+// checks as Load Settings.
 void ControlWindow::loadRecentSettingsFile(const QString &filename)
 {
     if (state->running) return;
@@ -1951,6 +1952,8 @@ QStringList ControlWindow::recentSettingsFiles() const
     settings.beginGroup(ControllerTypeSettingsGroup[(int)state->getControllerTypeEnum()]);
     QStringList files = settings.value("recentSettingsFiles").toStringList();
     settings.endGroup();
+    // Lists saved by earlier versions could hold more entries than are now kept.
+    while (files.size() > MaxRecentSettingsFiles) files.removeLast();
     return files;
 }
 
@@ -1960,14 +1963,13 @@ void ControlWindow::setRecentSettingsFiles(const QStringList &files)
     settings.beginGroup(ControllerTypeSettingsGroup[(int)state->getControllerTypeEnum()]);
     settings.setValue("recentSettingsFiles", files);
     settings.endGroup();
+    emit recentSettingsFilesChanged();
 }
 
 // Record a settings file that was just loaded or saved: remember its directory for the next file dialog,
 // and move it to the top of the recent settings list.
 void ControlWindow::rememberSettingsFile(const QString &filename)
 {
-    const int MaxRecentSettingsFiles = 10;
-
     QFileInfo fileInfo(filename);
     QString path = fileInfo.absoluteFilePath();
 
@@ -2011,7 +2013,7 @@ void ControlWindow::updateRecentSettingsMenu()
         const QString filename = files.at(i);
         QString shownName = metrics.elidedText(QDir::toNativeSeparators(filename), Qt::ElideMiddle, 600);
         shownName.replace("&", "&&");  // A single '&' would be taken as a menu accelerator.
-        QString label = (i < 9) ? QString("&%1  %2").arg(QString::number(i + 1), shownName) : shownName;
+        QString label = QString("&%1  %2").arg(QString::number(i + 1), shownName);
         QAction *action = recentSettingsMenu->addAction(label);
         connect(action, &QAction::triggered, this, [this, filename]() { loadRecentSettingsFile(filename); });
     }
@@ -2377,15 +2379,11 @@ void ControlWindow::changeBackgroundColor()
     }
 }
 
-void ControlWindow::openDigitalDisplayDialog()
+void ControlWindow::showDigitalDisplayTab()
 {
-    // This dialog is available while the controller is running, so it must not block: exec() would start a nested
-    // event loop inside the processEvents() call in ControllerInterface::runController() and suspend the display loop,
-    // and after 15 s without ReaderDisplay freeing WaveformFifo data the run is stopped with a Software Buffer Overrun
-    // Error (see saveSettingsSlot()). open() returns immediately; the dialog applies its settings itself.
-    DigitalDisplayDialog* digitalDisplayDialog = new DigitalDisplayDialog(state, this);
-    digitalDisplayDialog->setAttribute(Qt::WA_DeleteOnClose);
-    digitalDisplayDialog->open();
+    if (state->testMode->getValue()) return;
+    showControlPanel();
+    controlPanel->setCurrentTabName(tr("Digital"));
 }
 
 void ControlWindow::setSpikeThresholds()

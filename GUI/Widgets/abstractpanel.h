@@ -87,7 +87,7 @@ protected:
     ControllerInterface* controllerInterface;
 
     FilterDisplaySelector *filterDisplaySelector;
-    QTabWidget *tabWidget;
+    QTabWidget *tabWidget;  // Created by TestControlPanel only; ControlPanel uses a MultiRowTabWidget.
     ControlPanelConfigureTab *configureTab;
 
     QList<Channel*> selectedSignals;

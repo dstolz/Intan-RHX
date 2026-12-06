@@ -47,6 +47,9 @@ class ControlPanelImpedanceTab;
 class ControlPanelAudioAnalogTab;
 class ControlPanelConfigureTab;
 class ControlPanelTriggerTab;
+class ControlPanelRecentTab;
+class ControlPanelDigitalTab;
+class MultiRowTabWidget;
 
 class ControlPanel : public AbstractPanel
 {
@@ -81,6 +84,9 @@ private:
     ControlPanelImpedanceTab *impedanceTab;
     ControlPanelAudioAnalogTab *audioAnalogTab;
     ControlPanelTriggerTab *triggerTab;
+    ControlPanelDigitalTab *digitalTab;
+    ControlPanelRecentTab *recentTab;
+    MultiRowTabWidget *tabs;
 
     QSlider *lowSlider;
     QSlider *highSlider;

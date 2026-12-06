@@ -28,42 +28,49 @@
 //
 //------------------------------------------------------------------------------
 
-#ifndef DIGITALDISPLAYDIALOG_H
-#define DIGITALDISPLAYDIALOG_H
+#ifndef CONTROLPANELDIGITALTAB_H
+#define CONTROLPANELDIGITALTAB_H
 
 #include <QtWidgets>
-#include <QDialog>
 
 class SystemState;
 
 // Display-only settings for board digital input/output channels: line or block plot style, inverted (active-low)
-// display, and onset/offset markers and active-state shading overlaid across all waveform plots.
-class DigitalDisplayDialog : public QDialog
+// display, and onset/offset markers and active-state shading overlaid across all waveform plots. Changes apply at once.
+class ControlPanelDigitalTab : public QWidget
 {
     Q_OBJECT
 public:
-    explicit DigitalDisplayDialog(SystemState* state_, QWidget *parent = nullptr);
+    explicit ControlPanelDigitalTab(SystemState *state_, QWidget *parent = nullptr);
+    void updateFromState();
 
 private slots:
-    void applySettings();
     void setAllLine();
     void setAllBlock();
 
 private:
-    SystemState* state;
+    SystemState *state;
 
     struct Row {
         QString nativeName;
+        QLabel *swatchLabel;
+        QLabel *nameLabel;
         QComboBox *styleComboBox;
         QCheckBox *invertCheckBox;
         QComboBox *edgesComboBox;
         QCheckBox *shadeCheckBox;
     };
-    QVector<Row> rows;
+    QList<Row> rows;
 
-    QDialogButtonBox *buttonBox;
+    QWidget *gridWidget;
+    QScrollArea *scrollArea;
+    QLabel *noChannelsLabel;
+    QPushButton *allLineButton;
+    QPushButton *allBlockButton;
 
-    void setAllStyles(const QString& style);
+    QStringList digitalChannelNames() const;
+    void buildRows(const QStringList &names);
+    void setAllStyles(const QString &style);
 };
 
-#endif // DIGITALDISPLAYDIALOG_H
+#endif // CONTROLPANELDIGITALTAB_H

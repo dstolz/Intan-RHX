@@ -33,6 +33,9 @@
 #include "controlpanelaudioanalogtab.h"
 #include "controlpanelconfiguretab.h"
 #include "controlpaneltriggertab.h"
+#include "controlpanelrecenttab.h"
+#include "controlpaneldigitaltab.h"
+#include "multirowtabwidget.h"
 #include "controlwindow.h"
 #include "controlpanel.h"
 
@@ -44,6 +47,9 @@ ControlPanel::ControlPanel(ControllerInterface *controllerInterface_, SystemStat
     impedanceTab(nullptr),
     audioAnalogTab(nullptr),
     triggerTab(nullptr),
+    digitalTab(nullptr),
+    recentTab(nullptr),
+    tabs(nullptr),
     lowSlider(nullptr),
     highSlider(nullptr),
     analogSlider(nullptr),
@@ -62,12 +68,18 @@ ControlPanel::ControlPanel(ControllerInterface *controllerInterface_, SystemStat
     impedanceTab = new ControlPanelImpedanceTab(controllerInterface, state, parser, this);
     audioAnalogTab = new ControlPanelAudioAnalogTab(controllerInterface, state, this);
     triggerTab = new ControlPanelTriggerTab(controllerInterface, state, this);
+    digitalTab = new ControlPanelDigitalTab(state, this);
+    recentTab = new ControlPanelRecentTab(controlWindow, this);
 
-    tabWidget->addTab(bandwidthTab, tr("BW"));
-    tabWidget->addTab(impedanceTab, tr("Impedance"));
-    tabWidget->addTab(audioAnalogTab, tr("Audio/Analog"));
-    tabWidget->addTab(configureTab, tr("Config"));
-    tabWidget->addTab(triggerTab, tr("Trigger"));
+    // Two rows of tabs, so added tabs do not widen the panel.
+    tabs = new MultiRowTabWidget(2, this);
+    tabs->addTab(0, bandwidthTab, tr("BW"));
+    tabs->addTab(0, impedanceTab, tr("Impedance"));
+    tabs->addTab(0, audioAnalogTab, tr("Audio/Analog"));
+    tabs->addTab(0, configureTab, tr("Config"));
+    tabs->addTab(0, triggerTab, tr("Trigger"));
+    tabs->addTab(1, digitalTab, tr("Digital"));
+    tabs->addTab(1, recentTab, tr("Recent"));
 
     QHBoxLayout *topRow = new QHBoxLayout;
     topRow->addWidget(hideControlPanelButton);
@@ -79,7 +91,7 @@ ControlPanel::ControlPanel(ControllerInterface *controllerInterface_, SystemStat
     mainLayout->addLayout(createSelectionToolsLayout());
     mainLayout->addWidget(filterDisplaySelector);
     mainLayout->addLayout(createDisplayLayout());
-    mainLayout->addWidget(tabWidget);
+    mainLayout->addWidget(tabs);
     mainLayout->setContentsMargins(0, 0, 0, 0);
 
     QWidget *mainWidget = new QWidget(this);
@@ -104,6 +116,7 @@ ControlPanel::ControlPanel(ControllerInterface *controllerInterface_, SystemStat
 void ControlPanel::updateForRun()
 {
     configureTab->updateForRun();
+    recentTab->updateForRun();
 }
 
 void ControlPanel::updateForStop()
@@ -111,6 +124,7 @@ void ControlPanel::updateForStop()
     setEnabled(true);
 
     configureTab->updateForStop();
+    recentTab->updateForStop();
 }
 
 void ControlPanel::updateSlidersEnabled(YScaleUsed yScaleUsed)
@@ -150,15 +164,19 @@ YScaleUsed ControlPanel::slidersEnabled() const
 void ControlPanel::setCurrentTabName(QString tabName)
 {
     if (tabName == tr("BW")) {
-        tabWidget->setCurrentWidget(bandwidthTab);
+        tabs->setCurrentWidget(bandwidthTab);
     } else if (tabName == tr("Impedance")) {
-        tabWidget->setCurrentWidget(impedanceTab);
+        tabs->setCurrentWidget(impedanceTab);
     } else if (tabName == tr("Audio/Analog")) {
-        tabWidget->setCurrentWidget(audioAnalogTab);
+        tabs->setCurrentWidget(audioAnalogTab);
     } else if (tabName == tr("Config")) {
-        tabWidget->setCurrentWidget(configureTab);
+        tabs->setCurrentWidget(configureTab);
     } else if (tabName == tr("Trigger")) {
-        tabWidget->setCurrentWidget(triggerTab);
+        tabs->setCurrentWidget(triggerTab);
+    } else if (tabName == tr("Digital")) {
+        tabs->setCurrentWidget(digitalTab);
+    } else if (tabName == tr("Recent")) {
+        tabs->setCurrentWidget(recentTab);
     } else {
         qDebug() << "Unrecognized tabName.";
     }
@@ -166,16 +184,20 @@ void ControlPanel::setCurrentTabName(QString tabName)
 
 QString ControlPanel::currentTabName() const
 {
-    if (tabWidget->currentWidget() == bandwidthTab) {
+    if (tabs->currentWidget() == bandwidthTab) {
         return tr("BW");
-    } else if (tabWidget->currentWidget() == impedanceTab) {
+    } else if (tabs->currentWidget() == impedanceTab) {
         return tr("Impedance");
-    } else if (tabWidget->currentWidget() == audioAnalogTab) {
+    } else if (tabs->currentWidget() == audioAnalogTab) {
         return tr("Audio/Analog");
-    } else if (tabWidget->currentWidget() == configureTab) {
+    } else if (tabs->currentWidget() == configureTab) {
         return tr("Config");
-    } else if (tabWidget->currentWidget() == triggerTab) {
+    } else if (tabs->currentWidget() == triggerTab) {
         return tr("Trigger");
+    } else if (tabs->currentWidget() == digitalTab) {
+        return tr("Digital");
+    } else if (tabs->currentWidget() == recentTab) {
+        return tr("Recent");
     } else {
         qDebug() << "Unrecognized tab widget.";
     }
@@ -404,6 +426,7 @@ void ControlPanel::updateFromState()
     audioAnalogTab->updateFromState();
     configureTab->updateFromState();
     triggerTab->updateFromState();
+    digitalTab->updateFromState();
 
     if (state->getControllerTypeEnum() == ControllerStimRecord) {
         updateStimTrigger();

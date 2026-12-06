@@ -63,8 +63,6 @@ AbstractPanel::AbstractPanel(ControllerInterface* controllerInterface_, SystemSt
     filterDisplaySelector = new FilterDisplaySelector(state, this);
 
     configureTab = new ControlPanelConfigureTab(controllerInterface, state, parser, this);
-
-    tabWidget = new QTabWidget(this);
 }
 
 AbstractPanel::~AbstractPanel()
