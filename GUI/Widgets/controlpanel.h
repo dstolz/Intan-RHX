@@ -49,6 +49,7 @@ class ControlPanelConfigureTab;
 class ControlPanelTriggerTab;
 class ControlPanelRecentTab;
 class ControlPanelDigitalTab;
+class ControlPanelReferenceTab;
 class MultiRowTabWidget;
 
 class ControlPanel : public AbstractPanel
@@ -85,6 +86,7 @@ private:
     ControlPanelAudioAnalogTab *audioAnalogTab;
     ControlPanelTriggerTab *triggerTab;
     ControlPanelDigitalTab *digitalTab;
+    ControlPanelReferenceTab *referenceTab;
     ControlPanelRecentTab *recentTab;
     MultiRowTabWidget *tabs;
 

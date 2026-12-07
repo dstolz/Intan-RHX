@@ -35,7 +35,10 @@ SoftwareReferenceProcessor::SoftwareReferenceProcessor(ControllerType type_, int
     type(type_),
     numDataStreams(numDataStreams_),
     numSamples(numSamples_),
-    state(state_)
+    state(state_),
+    commonReference(false),
+    commonReferenceAllPorts(true),
+    commonReferenceUseMedian(false)
 {
     dataFrameSizeInWords = RHXDataBlock::dataBlockSizeInWords(type, numDataStreams) /
             RHXDataBlock::samplesPerDataBlock(type);
@@ -73,6 +76,12 @@ void SoftwareReferenceProcessor::updateReferenceInfo(const SignalSources* signal
     singleReferenceData.clear();
     multiReferenceData.clear();
 
+    // Common reference (fork addition). These settings are read once here, at the start of a run, and stay in
+    // effect until the next run. If the common reference is off, everything below works as it did before.
+    commonReference = state->commonReferenceSave->getValue();
+    commonReferenceAllPorts = state->commonReferenceScope->getValue() != "Port";
+    commonReferenceUseMedian = state->commonReferenceMethod->getValue() == "Median";
+    state->commonReferenceInPipeline = commonReference;
 
     // Once ALL or PORT X reference list has been created, remember it and just use the index quickly the next time
     // it is encountered.  This saves the time of recreating it and comparing it.  A value of -1 indicates the
@@ -86,6 +95,14 @@ void SoftwareReferenceProcessor::updateReferenceInfo(const SignalSources* signal
         for (int i = 0; i < group->numChannels(AmplifierSignal); ++i) {
             Channel* channel = group->channelByIndex(i);
             QString refString = channel->getReference();
+            if (commonReference) {
+                // An enabled channel is itself in its reference list, so the list is never empty.
+                if (channel->isEnabled()) {
+                    refString = commonReferenceAllPorts ? QString("ALL") : "PORT " + channel->getNativeName().left(1);
+                } else {
+                    refString = "Hardware";
+                }
+            }
             if (refString.toLower() != "hardware") {
                 SignalWithSoftwareReference signalWithRef;
                 signalWithRef.address.stream = channel->getBoardStream();
@@ -260,7 +277,8 @@ void SoftwareReferenceProcessor::calculateReferenceSignals(const uint16_t* start
         readReferenceSignal(singleReferenceList[i], singleReferenceData[i], start);
     }
 
-    if (!state->useMedianReference->getValue()) {
+    const bool useMedian = commonReference ? commonReferenceUseMedian : state->useMedianReference->getValue();
+    if (!useMedian) {
         // Use average (mean)
         for (int i = 0; i < (int) multiReferenceList.size(); ++i) {
             readReferenceSignal(multiReferenceList[i][0], multiReferenceData[i], start);

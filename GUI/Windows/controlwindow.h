@@ -327,6 +327,7 @@ private:
     QLabel *timeLabel;
     QLabel *topStatusLabel;
     QLabel *statusBarLabel;
+    QLabel *commonReferenceLabel;  // Shown in the status bar while a common reference is in use
     QString queuedErrorMessage;
 
     StatusBars* statusBars;

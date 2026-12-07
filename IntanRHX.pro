@@ -113,6 +113,8 @@ SOURCES += main.cpp \
     GUI/Widgets/controlpaneltriggertab.cpp \
     GUI/Widgets/controlpanelrecenttab.cpp \
     GUI/Widgets/controlpaneldigitaltab.cpp \
+    GUI/Widgets/controlpanelreferencetab.cpp \
+    GUI/Widgets/displayreferencecalculator.cpp \
     GUI/Widgets/multirowtabwidget.cpp \
     GUI/Widgets/digfigure.cpp \
     GUI/Widgets/displayedwaveform.cpp \
@@ -242,6 +244,8 @@ HEADERS += \
     GUI/Widgets/controlpaneltriggertab.h \
     GUI/Widgets/controlpanelrecenttab.h \
     GUI/Widgets/controlpaneldigitaltab.h \
+    GUI/Widgets/controlpanelreferencetab.h \
+    GUI/Widgets/displayreferencecalculator.h \
     GUI/Widgets/multirowtabwidget.h \
     GUI/Widgets/digfigure.h \
     GUI/Widgets/displayedwaveform.h \

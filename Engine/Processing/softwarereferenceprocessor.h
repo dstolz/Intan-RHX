@@ -62,6 +62,13 @@ private:
 
     SystemState* state;
 
+    // Common reference (fork addition), as set when updateReferenceInfo() was last called (at the start of a run).
+    // If commonReference is true, every enabled amplifier channel is referenced to the enabled channels of all ports
+    // or of its own port, and the channels' individual reference selections are not used.
+    bool commonReference;
+    bool commonReferenceAllPorts;
+    bool commonReferenceUseMedian;
+
     // Reference signals consisting of a single channel.
     std::vector<SignalWithSoftwareReference> signalListSingleReference;
     std::vector<StreamChannelPair> singleReferenceList;

@@ -38,6 +38,8 @@
 bool RestrictAlways(const SystemState*) { return true; }
 bool RestrictIfRunning(const SystemState* state) { return state->running; }
 bool RestrictIfRecording(const SystemState* state) { return state->recording || state->triggerSet; }
+bool RestrictIfRunningWithCommonReferenceSaved(const SystemState* state)
+    { return state->running && state->commonReferenceSave->getValue(); }
 bool RestrictIfNotStimController(const SystemState* state)
     { return (ControllerType) state->controllerType->getIndex() != ControllerStimRecord; }
 bool RestrictIfNotStimControllerOrRunning(const SystemState* state)
@@ -327,6 +329,23 @@ SystemState::SystemState(const AbstractRHXController* controller_, StimStepSize 
     // Referencing
     useMedianReference = new BooleanItem("UseMedianReference", globalItems, this, false);
     useMedianReference->setRestricted(RestrictIfRunning, RunningErrorMessage);
+
+    // Common reference (fork addition). All default to the original behavior (no common reference).
+    commonReferenceDisplay = new BooleanItem("CommonReferenceDisplayEnabled", globalItems, this, false);
+    commonReferenceSave = new BooleanItem("CommonReferenceSaveEnabled", globalItems, this, false);
+    commonReferenceSave->setRestricted(RestrictIfRunning, RunningErrorMessage);
+    commonReferenceScope = new DiscreteItemList("CommonReferenceScope", globalItems, this);
+    commonReferenceScope->addItem("All", "All Enabled Channels", 0);
+    commonReferenceScope->addItem("Port", "Each Port Separately", 1);
+    commonReferenceScope->setValue("All");
+    commonReferenceScope->setRestricted(RestrictIfRunningWithCommonReferenceSaved, RunningErrorMessage);
+    commonReferenceMethod = new DiscreteItemList("CommonReferenceMethod", globalItems, this);
+    commonReferenceMethod->addItem("Average", "Average", 0);
+    commonReferenceMethod->addItem("Median", "Median", 1);
+    commonReferenceMethod->setValue("Average");
+    commonReferenceMethod->setRestricted(RestrictIfRunningWithCommonReferenceSaved, RunningErrorMessage);
+    commonReferenceInPipeline = false;
+    commonReferenceDisplayOverloaded = false;
 
     // Filtering
 

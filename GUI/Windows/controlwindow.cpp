@@ -140,6 +140,7 @@ ControlWindow::ControlWindow(SystemState* state_, CommandParser* parser_, Contro
     timeLabel(nullptr),
     topStatusLabel(nullptr),
     statusBarLabel(nullptr),
+    commonReferenceLabel(nullptr),
     statusBars(nullptr),
     controlPanel(nullptr),
     multiColumnDisplay(nullptr),
@@ -850,6 +851,9 @@ void ControlWindow::createStatusBar()
 {
     statusBarLabel = new QLabel(tr(""));
     statusBar()->addWidget(statusBarLabel, 1);
+    commonReferenceLabel = new QLabel(this);
+    commonReferenceLabel->hide();
+    statusBar()->addPermanentWidget(commonReferenceLabel);
     statusBar()->setSizeGripEnabled(false); // Fixed window size
 }
 
@@ -889,6 +893,20 @@ void ControlWindow::updateFromState()
     // Update channel control panel.
     if (controlPanel)
         controlPanel->updateFromState();
+
+    // Show whether a common reference is in use: the display then differs from the unreferenced signals.
+    if (commonReferenceLabel) {
+        if (state->commonReferenceSave->getValue()) {
+            commonReferenceLabel->setText("<span style=\"color:red\"><b>" + tr("Common reference: applied to saved data") +
+                                          "</b></span>");
+            commonReferenceLabel->show();
+        } else if (state->commonReferenceDisplay->getValue()) {
+            commonReferenceLabel->setText(tr("Common reference: display only (saved data not referenced)"));
+            commonReferenceLabel->show();
+        } else {
+            commonReferenceLabel->hide();
+        }
+    }
 
     // Update probe map.
     if (probeMapWindow) {
