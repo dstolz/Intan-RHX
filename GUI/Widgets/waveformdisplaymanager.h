@@ -237,8 +237,8 @@ private:
     {
         // Same arithmetic as SoftwareReferenceProcessor::subtractReferenceSignal(), then the FIFO's scaling to microvolts.
         int value = ((int) raw) - reference;
-        value = std::max(value, 0);
-        value = std::min(value, 65535);
+        value = (std::max)(value, 0);      // Parenthesized: windows.h defines min/max macros.
+        value = (std::min)(value, 65535);
         return 0.195F * (((float) value) - 32768.0F);
     }
     std::vector<QLineF> rasterUnitLines[NumRasterUnitColors];  // Scratch space for drawRasterUnits().
