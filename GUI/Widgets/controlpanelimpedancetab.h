@@ -65,8 +65,10 @@ private:
 
     QLabel *desiredImpedanceFreqLabel;
     QLabel *actualImpedanceFreqLabel;
+    QLabel *autoSaveStatusLabel;
 
     void updateImpedanceFrequency();
+    void autoSaveImpedance();
 };
 
 #endif // CONTROLPANELIMPEDANCETAB_H

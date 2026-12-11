@@ -43,7 +43,8 @@ ControlPanelImpedanceTab::ControlPanelImpedanceTab(ControllerInterface* controll
     runImpedanceTestButton(nullptr),
     saveImpedancesButton(nullptr),
     desiredImpedanceFreqLabel(nullptr),
-    actualImpedanceFreqLabel(nullptr)
+    actualImpedanceFreqLabel(nullptr),
+    autoSaveStatusLabel(nullptr)
 {
     impedanceFreqSelectButton = new QPushButton(tr("Select Impedance Test Frequency"), this);
 
@@ -52,6 +53,14 @@ ControlPanelImpedanceTab::ControlPanelImpedanceTab(ControllerInterface* controll
 
     runImpedanceTestButton = new QPushButton(tr("Run Impedance Measurement"), this);
     saveImpedancesButton = new QPushButton(tr("Save Impedance Measurements in CSV Format"), this);
+
+    // Shows where the most recent measurement was automatically saved.
+    autoSaveStatusLabel = new QLabel(this);
+    autoSaveStatusLabel->setWordWrap(true);
+    autoSaveStatusLabel->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    autoSaveStatusLabel->setFrameStyle(QFrame::StyledPanel | QFrame::Sunken);
+    autoSaveStatusLabel->setMargin(4);
+    autoSaveStatusLabel->setVisible(false);
 
     QHBoxLayout* impedanceFreqSelectLayout = new QHBoxLayout;
     impedanceFreqSelectLayout->addWidget(impedanceFreqSelectButton);
@@ -70,6 +79,7 @@ ControlPanelImpedanceTab::ControlPanelImpedanceTab(ControllerInterface* controll
     mainLayout->addWidget(desiredImpedanceFreqLabel);
     mainLayout->addWidget(actualImpedanceFreqLabel);
     mainLayout->addLayout(runImpedanceTestLayout);
+    mainLayout->addWidget(autoSaveStatusLabel);
     mainLayout->addLayout(saveImpedancesLayout);
     mainLayout->addWidget(new QLabel(tr("(Impedance measurements are also saved with data)"), this));
     mainLayout->addStretch(1);
@@ -112,7 +122,48 @@ void ControlPanelImpedanceTab::changeImpedanceFrequency()
 
 void ControlPanelImpedanceTab::runImpedanceTest()
 {
+    // The parser is connected directly (same thread), so the measurement has finished when this returns.
     emit sendExecuteCommand("MeasureImpedance");
+    if (state->impedancesHaveBeenMeasured->getValue()) {
+        autoSaveImpedance();
+    }
+}
+
+// Save the just-completed measurement next to the current recording file, named
+// <recording base filename>_yyMMdd_HHmmss_impedance.csv.
+void ControlPanelImpedanceTab::autoSaveImpedance()
+{
+    autoSaveStatusLabel->setVisible(true);
+
+    if (!state->filename->isValid()) {
+        autoSaveStatusLabel->setStyleSheet("color: #b00000;");
+        autoSaveStatusLabel->setText(tr("Impedances were NOT saved automatically: no recording filename has been "
+                                        "selected. Choose one with Select Filename, or use the save button below."));
+        return;
+    }
+
+    QString path = QDir(state->filename->getPath()).absolutePath();
+    QString baseName = state->filename->getBaseFilename() + "_" +
+            QDateTime::currentDateTime().toString("yyMMdd_HHmmss") + "_impedance";
+    QString fullName = QDir::toNativeSeparators(path + "/" + baseName + ".csv");
+
+    if (!QDir(path).exists()) {
+        autoSaveStatusLabel->setStyleSheet("color: #b00000;");
+        autoSaveStatusLabel->setText(tr("Impedances were NOT saved automatically: folder does not exist: ") + QDir::toNativeSeparators(path));
+        return;
+    }
+
+    state->impedanceFilename->setPath(path);
+    state->impedanceFilename->setBaseFilename(baseName);
+    if (controllerInterface->saveImpedances()) {
+        autoSaveStatusLabel->setStyleSheet("");
+        autoSaveStatusLabel->setText(tr("Impedances saved to folder:") + "\n" + QDir::toNativeSeparators(path) + "\n" +
+                                     tr("File name:") + "\n" + baseName + ".csv");
+        autoSaveStatusLabel->setToolTip(fullName);
+    } else {
+        autoSaveStatusLabel->setStyleSheet("color: #b00000;");
+        autoSaveStatusLabel->setText(tr("Impedances were NOT saved automatically: could not write ") + fullName);
+    }
 }
 
 void ControlPanelImpedanceTab::saveImpedance()
